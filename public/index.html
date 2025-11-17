@@ -1,0 +1,208 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Team Activity Monitor — AI Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body { background: #f0f2f5; }
+    .container { max-width: 900px; margin-top: 40px; }
+    .chat-panel { background: #fff; padding:20px; border-radius:12px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .messages { max-height: 60vh; overflow:auto; padding:10px; }
+
+    /* -----------------------------------
+         FIXED MESSAGE + AVATAR ALIGNMENT
+       ----------------------------------- */
+    .msg {
+      display: flex;
+      align-items: flex-end;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    .msg.user {
+      justify-content: flex-end; /* push to right */
+    }
+
+    .msg.bot {
+      justify-content: flex-start; /* push to left */
+    }
+
+    .avatar {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+    }
+
+    /* spacing between bubble and avatar */
+    .msg.user .avatar {
+      margin-left: 10px;
+    }
+
+    .msg.bot .avatar {
+      margin-right: 10px;
+    }
+
+    /* -----------------------------------
+            CHAT BUBBLE STYLES
+       ----------------------------------- */
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      max-width: 70%;
+      white-space: pre-wrap;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .bubble.user {
+      background: #0d6efd;
+      color: white;
+    }
+
+    .bubble.bot {
+      background: #eef2ff;
+      border: 1px solid #ddd;
+      color: #111;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* -----------------------------------
+              TYPING INDICATOR
+       ----------------------------------- */
+    .typing {
+      padding: 8px 12px;
+      background: #e0e7ff;
+      border-radius: 12px;
+      font-size: 14px;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.4; }
+      100% { opacity: 1; }
+    }
+
+    .controls { margin-top:12px; display:flex; gap:8px; }
+    .small-muted { font-size:0.85rem; color:#6c757d; }
+
+    /* -----------------------------------
+                API KEY MODAL
+       ----------------------------------- */
+    .modal {
+      position: fixed;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 500;
+    }
+    .hidden { display: none; }
+
+    .modal-content {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      width: 350px;
+      box-shadow: 0px 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .key-input-row { display: flex; }
+
+    .key-input-row input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px 0 0 6px;
+      border: 1px solid #ccc;
+    }
+
+    .icon-btn {
+      background: #eee;
+      border: 1px solid #ccc;
+      border-left: none;
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .modal-actions {
+      margin-top: 15px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .btn.primary {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .saved-msg { margin-top: 10px; color:green; font-weight: bold; }
+
+  </style>
+</head>
+
+<body>
+
+<!-- ⭐ MAIN CHAT UI -->
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Team Activity Monitor</h2>
+    <div class="small-muted">Prototype • JIRA + GitHub + OpenAI</div>
+  </div>
+
+  <div class="chat-panel">
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <input id="nameFilter" class="form-control" placeholder="Member name (optional)" />
+      </div>
+      <div class="col-md-8 text-end">
+        <button id="setKeyBtn" class="btn btn-outline-secondary">Set Frontend API Key</button>
+        <button id="clearKeyBtn" class="btn btn-link text-danger">Clear Key</button>
+      </div>
+    </div>
+
+    <div id="messages" class="messages border rounded mb-3"></div>
+
+    <div class="controls">
+      <input id="q" class="form-control" placeholder="Ask: What is John working on?" />
+      <button id="askBtn" class="btn btn-primary">Ask</button>
+    </div>
+
+    <div class="mt-2 small-muted">Tip: add name in the first box to improve parsing.</div>
+
+  </div>
+</div>
+
+<!-- ⭐ API KEY MODAL -->
+<div id="keyModal" class="modal hidden">
+  <div class="modal-content">
+    <h3>🔑 API Key Configuration</h3>
+
+    <label>Frontend API Key:</label>
+    <div class="key-input-row">
+      <input type="password" id="keyInput" placeholder="Enter your key" />
+      <button id="toggleKey" class="icon-btn">👁</button>
+    </div>
+
+    <div class="modal-actions">
+      <button id="saveKeyBtn" class="btn primary">Save Key</button>
+      <button id="closeModalBtn" class="btn">Cancel</button>
+    </div>
+
+    <p id="keySavedMsg" class="saved-msg hidden">✓ Key Saved</p>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
